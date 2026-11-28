@@ -1,4 +1,4 @@
-﻿dash
+dash
 plotly
 pandas
 numpy
