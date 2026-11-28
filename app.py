@@ -136,6 +136,10 @@ vuln_details = {
 def safe_hash():
     return hashlib.sha256(str(random.randint(10**12, 10**18)).encode()).hexdigest()
 
+# Enhanced status lifecycle for realistic IR progression
+statuses = ["Open", "Investigating", "Escalated", "IR In Progress", "Resolved", "False Positive", "Closed"]
+status_probs = [0.12, 0.18, 0.14, 0.10, 0.28, 0.10, 0.08]
+
 df = pd.DataFrame({
     "Timestamp": pd.date_range(end=pd.Timestamp.now(), periods=n, freq="12min"),
     "AlertTitle": np.random.choice(titles, n),
@@ -144,7 +148,7 @@ df = pd.DataFrame({
     "Severity": np.random.choice(["Critical", "High", "Medium", "Low"], n, p=[0.07, 0.21, 0.43, 0.29]),
     "Host": np.random.choice([f"WKSTN-{i:03d}" for i in range(1, 36)], n),
     "User": np.random.choice(users, n),
-    "Status": np.random.choice(["Open", "Investigating", "Resolved", "False Positive"], n, p=[0.16, 0.27, 0.41, 0.16]),
+    "Status": np.random.choice(statuses, n, p=status_probs),
     "Process": np.random.choice(["powershell.exe", "cmd.exe", "rundll32.exe", "svchost.exe", "explorer.exe", "wscript.exe", "mshta.exe", "regsvr32.exe"], n),
     "ParentProcess": np.random.choice(["explorer.exe", "services.exe", "winlogon.exe", "svchost.exe", "cmd.exe", "powershell.exe"], n),
     "SrcIP": [f"10.{random.randint(1,40)}.{random.randint(0,255)}.{random.randint(1,254)}" for _ in range(n)],
@@ -156,6 +160,54 @@ df = pd.DataFrame({
     "Vulnerability": np.random.choice(vulns, n),
     "FilePath": [f"C:\\Users\\{random.choice(users).split('\\\\')[-1]}\\AppData\\Local\\Temp\\payload{random.randint(100,999)}.exe" if random.random() > 0.55 else "N/A" for _ in range(n)],
 })
+
+# Derive realistic IR fields based on Status
+def derive_ir_fields(row):
+    status = row["Status"]
+    if status in ["Open", "Investigating", "False Positive"]:
+        return pd.Series({
+            "EscalationLevel": "None",
+            "IRPhase": "None",
+            "IncidentID": "N/A",
+            "ResolutionSummary": "N/A",
+            "TimeToResolveHours": None
+        })
+    elif status == "Escalated":
+        return pd.Series({
+            "EscalationLevel": "Tier 2",
+            "IRPhase": "Identification",
+            "IncidentID": f"INC-{random.randint(1000,9999)}",
+            "ResolutionSummary": "Escalated to Tier 2 for deeper analysis",
+            "TimeToResolveHours": None
+        })
+    elif status == "IR In Progress":
+        phase = random.choice(["Containment", "Eradication", "Recovery"])
+        return pd.Series({
+            "EscalationLevel": "IR Team",
+            "IRPhase": phase,
+            "IncidentID": f"INC-{random.randint(1000,9999)}",
+            "ResolutionSummary": f"Active IR — currently in {phase}",
+            "TimeToResolveHours": None
+        })
+    else:  # Resolved or Closed
+        hours = random.randint(2, 72)
+        return pd.Series({
+            "EscalationLevel": random.choice(["Tier 2", "IR Team", "None"]),
+            "IRPhase": "Lessons Learned" if status == "Closed" else "Recovery",
+            "IncidentID": f"INC-{random.randint(1000,9999)}" if random.random() > 0.4 else "N/A",
+            "ResolutionSummary": random.choice([
+                "Contained and eradicated. Credentials reset. Host reimaged.",
+                "False positive confirmed after investigation. Closed.",
+                "Ransomware precursors blocked. Backups verified. User retrained.",
+                "Lateral movement stopped. Privileged accounts locked and reset.",
+                "Phishing payload quarantined. Domain blocked. No further activity."
+            ]),
+            "TimeToResolveHours": hours
+        })
+
+ir_data = df.apply(derive_ir_fields, axis=1)
+df = pd.concat([df, ir_data], axis=1)
+
 df["GroupInfo"] = df["AdversaryGroup"].map(groups)
 df["TechniqueDesc"] = df["MitreTechnique"].map(mitre_desc)
 df["NISTControls"] = df["MitreTechnique"].map(lambda t: ", ".join(nist_map.get(t, ["N/A"])))
