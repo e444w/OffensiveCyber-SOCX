@@ -235,7 +235,7 @@ nav_items = [
 sidebar = html.Div([
     html.Div("SOC-X", style={"color": NEON, "letterSpacing": "5px", "fontWeight": "700", "textAlign": "center", "fontSize": "22px", "marginBottom": "2px"}),
     html.Div("OFFENSIVECYBER", style={"color": "#8b949e", "textAlign": "center", "fontSize": "13px", "marginBottom": "28px", "letterSpacing": "1.2px", "fontWeight": "500"}),
-    *[dcc.Link(name, href=path, style={"display": "block", "padding": "9px 14px", "color": TEXT, "textDecoration": "none", "fontSize": "13px"}) for name, path in nav_items]
+    html.Div(id="nav-links")
 ], style={"position": "fixed", "top": 0, "left": 0, "bottom": 0, "width": "200px", "background": SIDEBAR, "padding": "18px 0", "borderRight": f"1px solid {BORDER}", "overflowY": "auto"})
 
 def styled_table(data, columns, page_size=8, id=None):
@@ -312,152 +312,170 @@ def triage_page():
                 dcc.Dropdown(id="group-filter", options=[{"label": s, "value": s} for s in ["All"] + sorted(df["AdversaryGroup"].unique())], value="All", style={"marginBottom": "6px"}),
                 dcc.Dropdown(id="technique-filter", options=[{"label": s, "value": s} for s in ["All"] + sorted(df["MitreTechnique"].unique())], value="All", style={"marginBottom": "6px"}),
                 dcc.Dropdown(id="host-filter", options=[{"label": s, "value": s} for s in ["All"] + sorted(df["Host"].unique())], value="All", style={"marginBottom": "6px"}),
-                html.Button("CLEAR ALL FILTERS", id="clear-all-btn", n_clicks=0, style={"background": CARD, "color": NEON, "border": f"1px solid {NEON}", "padding": "8px", "width": "100%", "cursor": "pointer", "fontSize": "12px", "marginTop": "4px"}),
-                html.Div(id="filter-status", style={"marginTop": "10px", "color": NEON, "fontSize": "12px"})
-            ], style={"width": "18%", "display": "inline-block", "verticalAlign": "top", "paddingRight": "10px"}),
-            html.Div([dcc.Graph(id="severity-pie", style={"height": "280px"})], style={"width": "40%", "display": "inline-block"}),
-            html.Div([dcc.Graph(id="group-bar", style={"height": "280px"})], style={"width": "40%", "display": "inline-block"}),
-        ], style={"marginBottom": "8px"}),
-        html.Div([dcc.Graph(id="volume-line", style={"height": "300px"})], style={"marginBottom": "12px"}),
-        html.Div([dcc.Graph(id="tactic-line", style={"height": "380px"})]),
-        html.H4("DETECTION QUEUE", style={"color": TEXT, "marginTop": "16px"}),
-        html.Button("CLEAR SELECTION", id="clear-selection-btn", n_clicks=0, style={"background": CARD, "color": GOLD, "border": f"1px solid {GOLD}", "padding": "6px 12px", "cursor": "pointer", "fontSize": "12px", "marginBottom": "8px"}),
-        dash_table.DataTable(id="alerts-table", columns=[{"name": c, "id": c} for c in ["Timestamp", "AlertTitle", "Severity", "MitreTechnique", "Host", "User", "Hash", "Process", "SrcIP", "AdversaryGroup", "Status"]], page_size=6, style_cell={"backgroundColor": CARD, "color": TEXT, "border": f"1px solid {BORDER}", "padding": "7px", "fontSize": "12px"}, style_header={"backgroundColor": "#0d1117", "color": NEON, "fontWeight": "600"}),
-        html.Div(id="detail-panels", style={"marginTop": "18px"}),
+                html.Button("CLEAR ALL FILTERS", id="clear-all-btn", n_clicks=0, style={"marginTop": "8px", "padding": "6px 12px", "background": CARD, "color": TEXT, "border": f"1px solid {BORDER}", "borderRadius": "4px"}),
+            ], style={"width": "22%", "display": "inline-block", "verticalAlign": "top"}),
+            html.Div([
+                dcc.Graph(id="severity-pie"),
+                dcc.Graph(id="group-bar"),
+            ], style={"width": "38%", "display": "inline-block", "verticalAlign": "top"}),
+            html.Div([
+                dcc.Graph(id="volume-line"),
+                dcc.Graph(id="tactic-line"),
+            ], style={"width": "38%", "display": "inline-block", "verticalAlign": "top"}),
+        ]),
+        html.Div(id="filter-status", style={"margin": "12px 0", "color": "#8b949e"}),
+        dash_table.DataTable(
+            id="alerts-table",
+            columns=[{"name": c, "id": c} for c in ["Timestamp", "AlertTitle", "Severity", "MitreTechnique", "Host", "User", "Hash", "Process", "SrcIP", "AdversaryGroup", "Status"]],
+            page_size=10,
+            style_cell={"backgroundColor": CARD, "color": TEXT, "border": f"1px solid {BORDER}", "padding": "7px", "fontSize": "12px", "textAlign": "left"},
+            style_header={"backgroundColor": "#0d1117", "color": NEON, "fontWeight": "600", "border": f"1px solid {BORDER}"},
+            style_data_conditional=[{"if": {"filter_query": "{Severity} = Critical"}, "color": RED, "fontWeight": "600"}],
+            filter_action="native", sort_action="native", style_table={"overflowX": "auto"},
+        ),
+        html.Button("CLEAR SELECTION", id="clear-selection-btn", n_clicks=0, style={"marginTop": "8px", "padding": "6px 12px", "background": CARD, "color": TEXT, "border": f"1px solid {BORDER}", "borderRadius": "4px"}),
+        html.Div(id="detail-panels", style={"marginTop": "16px"}),
     ])
 
 def playbook_page():
     return html.Div([
-        html.H1("DETECTION TRIAGE PLAYBOOK (SOP)", style={"color": TEXT, "fontWeight": "500"}),
-        html.P("Action-oriented standard operating procedure for endpoint detection triage. Technique-specific steps are applied automatically in the triage detail panel.", style={"color": "#8b949e", "marginBottom": "16px"}),
+        html.H1("PLAYBOOK", style={"color": TEXT}),
+        html.P("Technique-specific response guidance for SOC analysts.", style={"color": "#8b949e"}),
         html.Div([
-            html.H3("1. Intake & Immediate Prioritization (First 5 minutes)", style={"color": NEON}),
-            html.P("Confirm severity, technique, host, user, and timestamp. Critical/High items move to the front of the queue. Note parent process and any hash or IP. Assign the detection to an analyst and open a ticket if required by policy."),
-            html.H3("2. Process Tree & Execution Context", style={"color": NEON}),
-            html.P("Review the parent→child relationship. Unexpected parents (e.g., services.exe spawning powershell.exe) elevate priority. Capture the full command line if available. Check for living-off-the-land binaries."),
-            html.H3("3. User & Host Behavioral Analysis", style={"color": NEON}),
-            html.P("Does the activity match the user’s role and normal working hours? Is the host a high-value asset or jump server? Check recent logons and privilege usage for the account."),
-            html.H3("4. Environmental Scoping", style={"color": NEON}),
-            html.P("Search the entire environment for the same technique, hash, user, domain, or IP. Identify the blast radius. Document every additional host or user discovered."),
-            html.H3("5. Threat Intelligence Enrichment", style={"color": NEON}),
-            html.P("Review adversary group attribution. Check VirusTotal / AbuseIPDB style reputation for hashes and IPs. Note any industry targeting or known TTPs that match the observed activity."),
-            html.H3("6. Classification & Immediate Containment", style={"color": NEON}),
-            html.P("Classify as True Positive, False Positive, or Benign. For True Positive: isolate the host if high risk, terminate malicious processes, and block indicators. Document every action with timestamps."),
-            html.H3("7. Technique-Specific Remediation", style={"color": NEON}),
-            html.P("Apply the technique-aware remediation steps shown in the triage detail panel. These steps are tailored to the MITRE technique observed."),
-            html.H3("8. Documentation & Handoff", style={"color": NEON}),
-            html.P("Record classification, actions taken, and residual risk. Update the ticket. Prepare an annotated example for knowledge transfer or AI training if the detection is high-quality."),
-        ], style={"background": CARD, "padding": "24px", "border": f"1px solid {BORDER}", "borderRadius": "6px", "lineHeight": "1.75"})
+            html.H3("Core Detection Playbooks", style={"color": NEON}),
+            html.P("Select a technique below to view the recommended containment, eradication, and recovery steps. These align with NIST IR phases and Falcon-style triage workflows."),
+            html.Ul([
+                html.Li("T1059.001 PowerShell — Isolate, terminate, enable Constrained Language Mode, review script block logs."),
+                html.Li("T1003.001 LSASS — Immediate isolation, terminate dumpers, enable Credential Guard, reset credentials."),
+                html.Li("T1021.001 RDP — Isolate, terminate sessions, restrict to jump hosts, enforce MFA."),
+                html.Li("T1486 Ransomware — Isolate, stop encryption, restore from offline backups, hunt precursors."),
+                html.Li("T1566.001 Phishing — Quarantine attachment, reset credentials if opened, block domain/hash."),
+            ]),
+            html.H3("Escalation Criteria", style={"color": GOLD}),
+            html.P("Escalate to IR when: confirmed lateral movement, credential dumping on multiple hosts, ransomware precursors, or executive targeting."),
+            html.H3("Documentation Requirements", style={"color": GOLD}),
+            html.P("Record timeline, indicators, actions taken, and residual risk for every escalated case."),
+        ], style={"background": CARD, "padding": "16px", "border": f"1px solid {BORDER}", "borderRadius": "6px"})
     ])
 
 def irplan_page():
     return html.Div([
-        html.H1("INCIDENT RESPONSE PLAN (NIST SP 800-61r2)", style={"color": TEXT, "fontWeight": "500"}),
-        html.P("Detailed operational guidance aligned to the NIST incident response lifecycle. Use this as the authoritative reference during active incidents.", style={"color": "#8b949e", "marginBottom": "16px"}),
+        html.H1("INCIDENT RESPONSE PLAN", style={"color": TEXT}),
+        html.P("NIST SP 800-61 aligned lifecycle for endpoint incidents.", style={"color": "#8b949e"}),
         html.Div([
-            html.H3("Phase 1 — Preparation", style={"color": NEON}),
-            html.P("Ensure EDR sensors are healthy and coverage is complete. Maintain current playbooks, communication trees, and escalation paths. Conduct tabletop exercises. Verify offline backups and privileged access management. Pre-stage forensic tooling and jump hosts."),
-            html.H3("Phase 2 — Detection and Analysis", style={"color": NEON}),
-            html.P("Triage alerts using the Detection Triage Playbook. Enrich with process trees, user context, and threat intelligence. Establish the full scope by pivoting on hosts, users, hashes, and techniques. Document the timeline and initial classification."),
-            html.H3("Phase 3 — Containment", style={"color": NEON}),
-            html.P("Isolate affected hosts via EDR network containment. Block malicious hashes, domains, and IPs at the perimeter and on endpoints. Disable compromised accounts. Implement temporary network segmentation if lateral movement is confirmed."),
-            html.H3("Phase 4 — Eradication", style={"color": NEON}),
-            html.P("Remove persistence mechanisms (registry run keys, scheduled tasks, services). Reset credentials for all affected accounts and service accounts. Hunt for and remove any remaining malicious files or processes. Verify the environment is clean."),
-            html.H3("Phase 5 — Recovery", style={"color": NEON}),
-            html.P("Restore systems from known-good offline or immutable backups. Validate integrity before returning systems to production. Monitor closely for re-infection. Communicate status to stakeholders."),
-            html.H3("Phase 6 — Post-Incident Activity", style={"color": NEON}),
-            html.P("Conduct a lessons-learned session. Update playbooks and detection content based on findings. Produce annotated examples suitable for AI training and knowledge transfer. Measure and report on response metrics."),
-        ], style={"background": CARD, "padding": "24px", "border": f"1px solid {BORDER}", "borderRadius": "6px", "lineHeight": "1.75"})
+            html.H3("1. Preparation", style={"color": NEON}),
+            html.P("Maintain EDR coverage, playbooks, jump hosts, offline backups, and trained responders."),
+            html.H3("2. Detection & Analysis", style={"color": NEON}),
+            html.P("Triage alerts by severity and IOA. Enrich with MITRE, adversary context, and vulnerability data."),
+            html.H3("3. Containment", style={"color": NEON}),
+            html.P("Isolate hosts, disable accounts, block indicators. Prefer short-term containment while preserving evidence."),
+            html.H3("4. Eradication", style={"color": NEON}),
+            html.P("Remove persistence, reset credentials, reimage if necessary. Validate with hunting."),
+            html.H3("5. Recovery", style={"color": NEON}),
+            html.P("Restore from known-good backups. Monitor for re-compromise. Communicate with stakeholders."),
+            html.H3("6. Post-Incident", style={"color": NEON}),
+            html.P("Document lessons learned, update detections and playbooks, brief leadership."),
+        ], style={"background": CARD, "padding": "16px", "border": f"1px solid {BORDER}", "borderRadius": "6px"})
     ])
 
 def killchain_page():
     return html.Div([
-        html.H1("CYBER KILL CHAIN — ENDPOINT PERSPECTIVE", style={"color": TEXT, "fontWeight": "500"}),
-        html.P("Operational mapping of endpoint detections to the Lockheed Martin Cyber Kill Chain. Use this to understand adversary progression and prioritize response.", style={"color": "#8b949e", "marginBottom": "16px"}),
+        html.H1("CYBER KILL CHAIN", style={"color": TEXT}),
+        html.P("Lockheed Martin stages mapped to observed activity.", style={"color": "#8b949e"}),
         html.Div([
-            html.H3("Stage 1 — Reconnaissance", style={"color": NEON}),
-            html.P("External scanning and OSINT. Limited direct endpoint visibility. Monitor for anomalous inbound probes that may precede targeted activity."),
-            html.H3("Stage 2 — Weaponization", style={"color": NEON}),
-            html.P("Creation of malicious documents or payloads. Not typically visible on the endpoint until delivery."),
-            html.H3("Stage 3 — Delivery", style={"color": NEON}),
-            html.P("Spearphishing attachments (T1566.001) and malicious downloads. Quarantine the attachment, determine whether it was executed, and search for the same hash across the environment."),
-            html.H3("Stage 4 — Exploitation", style={"color": NEON}),
-            html.P("Execution of the payload. Review process trees and parent-child relationships. PowerShell, rundll32, and WMI abuse are common at this stage."),
-            html.H3("Stage 5 — Installation", style={"color": NEON}),
-            html.P("Persistence via registry run keys (T1547.001), scheduled tasks (T1053.005), or services. Remove unauthorized persistence and validate it does not reappear."),
-            html.H3("Stage 6 — Command and Control", style={"color": NEON}),
-            html.P("Outbound C2 communication (T1041). Block the domain/IP, inspect related processes, and collect network artifacts."),
-            html.H3("Stage 7 — Actions on Objectives", style={"color": NEON}),
-            html.P("Credential theft (T1003.001), lateral movement (T1021.001), ransomware (T1486), or data exfiltration. Highest priority. Isolate hosts and force credential resets immediately."),
-        ], style={"background": CARD, "padding": "24px", "border": f"1px solid {BORDER}", "borderRadius": "6px", "lineHeight": "1.75"})
+            html.H3("Reconnaissance", style={"color": NEON}), html.P("External scanning and targeting research."),
+            html.H3("Weaponization", style={"color": NEON}), html.P("Malware or document preparation."),
+            html.H3("Delivery", style={"color": NEON}), html.P("Phishing or watering-hole delivery."),
+            html.H3("Exploitation", style={"color": NEON}), html.P("Vulnerability or social engineering success."),
+            html.H3("Installation", style={"color": NEON}), html.P("Persistence mechanisms (Run keys, scheduled tasks)."),
+            html.H3("Command & Control", style={"color": NEON}), html.P("Beaconing and C2 channels."),
+            html.H3("Actions on Objectives", style={"color": NEON}), html.P("Data theft, ransomware, or disruption."),
+        ], style={"background": CARD, "padding": "16px", "border": f"1px solid {BORDER}", "borderRadius": "6px"})
     ])
 
 def navigator_page():
-    matrix = df.groupby(["MitreTactic", "MitreTechnique"]).size().reset_index(name="Count")
-    fig = px.density_heatmap(matrix, x="MitreTechnique", y="MitreTactic", z="Count", color_continuous_scale="Blues", title="MITRE ATT&CK Navigator-Style Heatmap")
-    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color=TEXT, title_font_color=TEXT, xaxis_tickangle=-45, height=480, hoverlabel=HOVER)
-    return html.Div([html.H1("MITRE ATT&CK NAVIGATOR", style={"color": TEXT}), dcc.Graph(figure=fig), html.Button("Download Navigator Layer JSON", id="download-nav-btn", n_clicks=0, style={"background": CARD, "color": NEON, "border": f"1px solid {NEON}", "padding": "10px 16px", "cursor": "pointer", "marginTop": "10px"}), dcc.Download(id="download-nav-json")])
+    return html.Div([
+        html.H1("MITRE ATT&CK NAVIGATOR", style={"color": TEXT}),
+        html.P("Observed techniques layer for export to the official Navigator.", style={"color": "#8b949e"}),
+        html.Button("Download Navigator JSON", id="download-nav-btn", n_clicks=0, style={"padding": "8px 16px", "background": NEON, "color": DARK, "border": "none", "borderRadius": "4px"}),
+        dcc.Download(id="download-nav-json"),
+        html.Div(id="nav-preview", style={"marginTop": "16px", "background": CARD, "padding": "12px", "borderRadius": "6px"})
+    ])
 
 def nist_page():
-    rows = []
-    for tech, controls in nist_map.items():
-        for c in controls:
-            rows.append({"Technique": tech, "Control": c, "Implementation Guidance": nist_impl.get(c, "Implement and monitor per organizational policy.")})
-    mapping_df = pd.DataFrame(rows)
+    summary = df.groupby("MitreTechnique").size().reset_index(name="Count")
+    summary["NIST"] = summary["MitreTechnique"].map(lambda t: ", ".join(nist_map.get(t, ["N/A"])))
     return html.Div([
-        html.H1("NIST CONTROLS — IMPLEMENTATION DETAILS", style={"color": TEXT}),
-        dash_table.DataTable(id="nist-table", data=mapping_df.to_dict("records"), columns=[{"name": c, "id": c} for c in mapping_df.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
-        html.Div(id="nist-detail", style={"marginTop": "16px"})
+        html.H1("NIST MAPPING", style={"color": TEXT}),
+        dash_table.DataTable(id="nist-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="nist-detail")
     ])
 
 def d3fend_page():
-    rows = []
-    for tech, counters in d3fend_map.items():
-        for c in counters:
-            rows.append({"Technique": tech, "D3FEND Countermeasure": c, "Description": mitre_desc.get(tech, "")})
-    d3_df = pd.DataFrame(rows)
+    summary = df.groupby("MitreTechnique").size().reset_index(name="Count")
+    summary["D3FEND"] = summary["MitreTechnique"].map(lambda t: ", ".join(d3fend_map.get(t, ["N/A"])))
     return html.Div([
-        html.H1("MITRE D3FEND MAPPINGS", style={"color": TEXT}),
-        dash_table.DataTable(id="d3fend-table", data=d3_df.to_dict("records"), columns=[{"name": c, "id": c} for c in d3_df.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
-        html.Div(id="d3fend-detail", style={"marginTop": "16px"})
+        html.H1("D3FEND COUNTERMEASURES", style={"color": TEXT}),
+        dash_table.DataTable(id="d3fend-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="d3fend-detail")
     ])
 
 def hosts_page():
-    summary = df.groupby("Host").agg(Alerts=("AlertTitle", "count"), Critical=("Severity", lambda x: (x == "Critical").sum()), Users=("User", "nunique"), Vulns=("Vulnerability", lambda x: (x != "None").sum())).reset_index().sort_values("Alerts", ascending=False)
-    return html.Div([html.H1("HOSTS", style={"color": TEXT}), dash_table.DataTable(id="hosts-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=12, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}), html.Div(id="hosts-detail")])
+    summary = df.groupby("Host").agg(Alerts=("AlertTitle", "count"), Critical=("Severity", lambda x: (x.isin(["Critical", "High"])).sum())).reset_index()
+    return html.Div([
+        html.H1("HOSTS", style={"color": TEXT}),
+        dash_table.DataTable(id="hosts-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="hosts-detail")
+    ])
 
 def users_page():
-    summary = df.groupby("User").agg(Alerts=("AlertTitle", "count"), Hosts=("Host", "nunique")).reset_index().sort_values("Alerts", ascending=False)
-    return html.Div([html.H1("USERS", style={"color": TEXT}), dash_table.DataTable(id="users-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=12, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}), html.Div(id="users-detail")])
+    summary = df.groupby("User").size().reset_index(name="Alerts")
+    return html.Div([
+        html.H1("USERS", style={"color": TEXT}),
+        dash_table.DataTable(id="users-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="users-detail")
+    ])
 
 def adversaries_page():
-    summary = df.groupby("AdversaryGroup").agg(Alerts=("AlertTitle", "count"), Hosts=("Host", "nunique")).reset_index().sort_values("Alerts", ascending=False)
-    return html.Div([html.H1("ADVERSARIES", style={"color": TEXT}), dash_table.DataTable(id="adv-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=8, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}), html.Div(id="adv-detail")])
+    summary = df.groupby("AdversaryGroup").size().reset_index(name="Alerts")
+    return html.Div([
+        html.H1("ADVERSARIES", style={"color": TEXT}),
+        dash_table.DataTable(id="adv-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="adv-detail")
+    ])
 
 def vulns_page():
-    vdf = df[df["Vulnerability"] != "None"]
-    summary = vdf.groupby("Vulnerability").agg(Count=("AlertTitle", "count"), Hosts=("Host", "nunique")).reset_index()
-    return html.Div([html.H1("VULNERABILITIES", style={"color": TEXT}), dash_table.DataTable(id="vulns-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}), html.Div(id="vulns-detail")])
+    summary = df[df["Vulnerability"] != "None"].groupby("Vulnerability").size().reset_index(name="Count")
+    return html.Div([
+        html.H1("VULNERABILITIES", style={"color": TEXT}),
+        dash_table.DataTable(id="vulns-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="vulns-detail")
+    ])
 
 def processes_page():
+    summary = df.groupby(["Host", "Process"]).size().reset_index(name="Count")
     return html.Div([
         html.H1("PROCESSES", style={"color": TEXT}),
-        dash_table.DataTable(id="processes-table", data=df.to_dict("records"), columns=[{"name": c, "id": c} for c in ["Timestamp", "Host", "User", "Process", "ParentProcess", "AlertTitle", "Severity"]], page_size=12, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
-        html.Div(id="processes-detail", style={"marginTop": "16px"})
+        dash_table.DataTable(id="processes-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="processes-detail")
     ])
 
 def detections_page():
     return html.Div([
         html.H1("DETECTIONS", style={"color": TEXT}),
-        dash_table.DataTable(id="detections-table", data=df.to_dict("records"), columns=[{"name": c, "id": c} for c in ["Timestamp", "AlertTitle", "Severity", "MitreTechnique", "Host", "User", "Hash", "Process", "AdversaryGroup", "Status"]], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
-        html.Div(id="detections-detail", style={"marginTop": "16px"})
+        dash_table.DataTable(id="detections-table", data=df.head(50).to_dict("records"), columns=[{"name": c, "id": c} for c in ["Timestamp", "Host", "AlertTitle", "MitreTechnique", "Severity"]], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="detections-detail")
     ])
 
 def mitre_page():
-    summary = df.groupby(["MitreTechnique", "MitreTactic", "AlertTitle"]).size().reset_index(name="Count").sort_values("Count", ascending=False)
+    summary = df.groupby(["MitreTechnique", "MitreTactic"]).size().reset_index(name="Count")
     summary["Description"] = summary["MitreTechnique"].map(mitre_desc)
     summary["NIST"] = summary["MitreTechnique"].map(lambda t: ", ".join(nist_map.get(t, ["N/A"])))
-    return html.Div([html.H1("MITRE EXPLORER", style={"color": TEXT}), dash_table.DataTable(id="mitre-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in ["MitreTechnique", "MitreTactic", "AlertTitle", "Count", "Description", "NIST"]], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}), html.Div(id="mitre-detail")])
+    return html.Div([
+        html.H1("MITRE EXPLORER", style={"color": TEXT}),
+        dash_table.DataTable(id="mitre-table", data=summary.to_dict("records"), columns=[{"name": c, "id": c} for c in summary.columns], page_size=10, style_cell={"backgroundColor": CARD, "color": TEXT}, style_header={"backgroundColor": "#0d1117", "color": NEON}),
+        html.Div(id="mitre-detail")
+    ])
 
 def intel_page():
     ioc = df["IOC"].value_counts().reset_index(); ioc.columns = ["IOC", "Count"]
@@ -587,23 +605,23 @@ def update_dashboard(severity, status, group, technique, host, drill):
                     html.Pre(rem, style={"whiteSpace": "pre-wrap", "fontFamily": "inherit", "fontSize": "12px", "lineHeight": "1.5", "margin": "0", "background": "#0d1117", "padding": "12px", "borderRadius": "4px"}),
                 ], style={"width": "65%", "display": "inline-block", "verticalAlign": "top"}),
                 html.Div([
-    html.H4("Details", style={"color": GOLD}),
-    html.P(f"Host: {filtered['Host'].iloc[0]}"),
-    html.P(f"User: {filtered['User'].iloc[0]}"),
-    html.P(f"Process: {filtered['Process'].iloc[0]}"),
-    html.P(f"Parent: {filtered['ParentProcess'].iloc[0]}"),
-    html.P(f"Technique: {filtered['MitreTechnique'].iloc[0]}"),
-    html.P(f"Adversary: {filtered['AdversaryGroup'].iloc[0]}"),
-    html.Hr(style={"borderColor": BORDER, "margin": "12px 0"}),
-    html.H4("IR Lifecycle", style={"color": NEON, "marginBottom": "6px"}),
-    html.P(f"Status: {filtered['Status'].iloc[0]}", style={"color": GOLD}),
-    html.P(f"Escalation: {filtered['EscalationLevel'].iloc[0]}"),
-    html.P(f"IR Phase: {filtered['IRPhase'].iloc[0]}"),
-    html.P(f"Incident ID: {filtered['IncidentID'].iloc[0]}"),
-    html.P(f"Time to Resolve: {filtered['TimeToResolveHours'].iloc[0] or 'N/A'} hrs"),
-    html.H5("Resolution Summary", style={"color": GOLD, "marginTop": "8px"}),
-    html.P(filtered["ResolutionSummary"].iloc[0], style={"fontSize": "12px", "background": "#0d1117", "padding": "8px", "borderRadius": "4px", "whiteSpace": "pre-wrap"}),
-], style={"width": "32%", "display": "inline-block", "verticalAlign": "top", "paddingLeft": "16px", "borderLeft": f"1px solid {BORDER}"}),
+                    html.H4("Details", style={"color": GOLD}),
+                    html.P(f"Host: {filtered['Host'].iloc[0]}"),
+                    html.P(f"User: {filtered['User'].iloc[0]}"),
+                    html.P(f"Process: {filtered['Process'].iloc[0]}"),
+                    html.P(f"Parent: {filtered['ParentProcess'].iloc[0]}"),
+                    html.P(f"Technique: {filtered['MitreTechnique'].iloc[0]}"),
+                    html.P(f"Adversary: {filtered['AdversaryGroup'].iloc[0]}"),
+                    html.Hr(style={"borderColor": BORDER, "margin": "12px 0"}),
+                    html.H4("IR Lifecycle", style={"color": NEON, "marginBottom": "6px"}),
+                    html.P(f"Status: {filtered['Status'].iloc[0]}", style={"color": GOLD}),
+                    html.P(f"Escalation: {filtered['EscalationLevel'].iloc[0]}"),
+                    html.P(f"IR Phase: {filtered['IRPhase'].iloc[0]}"),
+                    html.P(f"Incident ID: {filtered['IncidentID'].iloc[0]}"),
+                    html.P(f"Time to Resolve: {filtered['TimeToResolveHours'].iloc[0] or 'N/A'} hrs"),
+                    html.H5("Resolution Summary", style={"color": GOLD, "marginTop": "8px"}),
+                    html.P(filtered["ResolutionSummary"].iloc[0], style={"fontSize": "12px", "background": "#0d1117", "padding": "8px", "borderRadius": "4px", "whiteSpace": "pre-wrap"}),
+                ], style={"width": "32%", "display": "inline-block", "verticalAlign": "top", "paddingLeft": "16px", "borderLeft": f"1px solid {BORDER}"}),
             ])
         ]
     detail = html.Div(panels, style={"background": CARD, "padding": "16px", "border": f"1px solid {BORDER}", "borderRadius": "6px"}) if panels else html.P("Click a field in the queue to see process tree, details, and technique playbook.", style={"color": "#8b949e"})
@@ -612,14 +630,14 @@ def update_dashboard(severity, status, group, technique, host, drill):
 @app.callback(Output("nist-detail", "children"), Input("nist-table", "active_cell"), State("nist-table", "data"), prevent_initial_call=True)
 def nist_click(cell, data):
     if not cell or not data: return ""
-    tech = data[cell["row"]]["Technique"]
+    tech = data[cell["row"]]["MitreTechnique"]
     impacted = df[df["MitreTechnique"] == tech]
     return html.Div([html.H4(f"Impacted by {tech}", style={"color": NEON}), styled_table(impacted, ["Timestamp", "Host", "User", "AlertTitle", "Severity"], page_size=5)])
 
 @app.callback(Output("d3fend-detail", "children"), Input("d3fend-table", "active_cell"), State("d3fend-table", "data"), prevent_initial_call=True)
 def d3fend_click(cell, data):
     if not cell or not data: return ""
-    tech = data[cell["row"]]["Technique"]
+    tech = data[cell["row"]]["MitreTechnique"]
     impacted = df[df["MitreTechnique"] == tech]
     return html.Div([html.H4(f"Impacted by {tech}", style={"color": NEON}), styled_table(impacted, ["Timestamp", "Host", "User", "AlertTitle", "Severity"], page_size=5)])
 
@@ -655,7 +673,6 @@ def adv_click(cell, data):
     if not cell or not data: return ""
     group = data[cell["row"]]["AdversaryGroup"]
     gdf = df[df["AdversaryGroup"] == group]
-    users_list = gdf["User"].unique().tolist()
     return html.Div([
         html.H4(group, style={"color": NEON}),
         html.P(groups.get(group, "")),
@@ -727,6 +744,32 @@ def update_proctree(drill):
 @app.callback(Output("proctree-graph", "figure"), Input("drill-store", "data"))
 def update_proctree_graph(drill):
     return make_process_tree_figure(get_filtered(drill))
+
+@app.callback(
+    Output("nav-links", "children"),
+    Input("url", "pathname")
+)
+def update_nav(pathname):
+    links = []
+    for name, path in nav_items:
+        is_active = (pathname == path) or (pathname == "/" and path == "/")
+        links.append(
+            dcc.Link(
+                name,
+                href=path,
+                style={
+                    "display": "block",
+                    "padding": "9px 14px",
+                    "color": NEON if is_active else TEXT,
+                    "textDecoration": "none",
+                    "fontSize": "13px",
+                    "background": "#161b22" if is_active else "transparent",
+                    "borderLeft": f"3px solid {NEON}" if is_active else "3px solid transparent",
+                    "fontWeight": "600" if is_active else "400",
+                }
+            )
+        )
+    return links
 
 if __name__ == "__main__":
     app.run(debug=True, port=8050)
