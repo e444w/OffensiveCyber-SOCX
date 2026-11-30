@@ -7,10 +7,10 @@ from pages.triage import triage_page
 from pages.playbook import playbook_page
 from pages.irplan import irplan_page
 from pages.killchain import killchain_page
-from pages.placeholders import (
-    navigator_page, nist_page, d3fend_page, hosts_page, users_page,
-    processes_page, adversaries_page, vulns_page, detections_page,
-    mitre_page, intel_page, proctree_page
+from pages.all_pages import (
+    hosts_page, users_page, adversaries_page, processes_page,
+    detections_page, mitre_page, navigator_page, nist_page,
+    d3fend_page, vulns_page, intel_page, proctree_page
 )
 import pages.callbacks  # noqa: F401
 
