@@ -10,7 +10,7 @@ from pages.killchain import killchain_page
 from pages.rich_pages import (
     hosts_page, users_page, adversaries_page, processes_page,
     detections_page, mitre_page, navigator_page, nist_page,
-    d3fend_page, vulns_page, intel_page, proctree_page
+    d3fend_page, vulns_page, intel_page
 )
 from pages.automation import mitre_mapping_page, automation_page
 import pages.rich_callbacks  # noqa: F401
@@ -23,7 +23,7 @@ nav_items = [
     ("MITRE Mapping", "/mitre-map"), ("SOC Automation", "/automation"),
     ("MITRE Navigator", "/navigator"), ("NIST Mapping", "/nist"), ("D3FEND", "/d3fend"), ("Hosts", "/hosts"),
     ("Users", "/users"), ("Processes", "/processes"), ("Adversaries", "/adversaries"), ("Vulnerabilities", "/vulns"),
-    ("Detections", "/detections"), ("MITRE Explorer", "/mitre"), ("Threat Intel", "/intel"), ("Process Tree", "/proctree"),
+    ("Detections", "/detections"), ("MITRE Explorer", "/mitre"), ("Threat Intel", "/intel"),
 ]
 
 sidebar = html.Div([
@@ -58,7 +58,6 @@ def route(pathname):
         "/detections": detections_page(),
         "/mitre": mitre_page(),
         "/intel": intel_page(),
-        "/proctree": proctree_page(),
     }.get(pathname, triage_page())
 
 @app.callback(Output("nav-links", "children"), Input("url", "pathname"))
