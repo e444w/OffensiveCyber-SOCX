@@ -12,6 +12,7 @@ from pages.rich_pages import (
     detections_page, mitre_page, navigator_page, nist_page,
     d3fend_page, vulns_page, intel_page, proctree_page
 )
+from pages.automation import mitre_mapping_page, automation_page
 import pages.rich_callbacks  # noqa: F401
 
 app = dash.Dash(__name__, suppress_callback_exceptions=True)
@@ -19,6 +20,7 @@ app.title = "SOC-X · OffensiveCyber"
 
 nav_items = [
     ("Triage Queue", "/"), ("Playbook", "/playbook"), ("IR Plan", "/irplan"), ("Cyber Kill Chain", "/killchain"),
+    ("MITRE Mapping", "/mitre-map"), ("SOC Automation", "/automation"),
     ("MITRE Navigator", "/navigator"), ("NIST Mapping", "/nist"), ("D3FEND", "/d3fend"), ("Hosts", "/hosts"),
     ("Users", "/users"), ("Processes", "/processes"), ("Adversaries", "/adversaries"), ("Vulnerabilities", "/vulns"),
     ("Detections", "/detections"), ("MITRE Explorer", "/mitre"), ("Threat Intel", "/intel"), ("Process Tree", "/proctree"),
@@ -43,6 +45,8 @@ def route(pathname):
         "/playbook": playbook_page(),
         "/irplan": irplan_page(),
         "/killchain": killchain_page(),
+        "/mitre-map": mitre_mapping_page(),
+        "/automation": automation_page(),
         "/navigator": navigator_page(),
         "/nist": nist_page(),
         "/d3fend": d3fend_page(),
