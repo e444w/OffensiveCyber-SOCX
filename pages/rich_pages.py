@@ -1,4 +1,5 @@
 from dash import html, dcc
+import pandas as pd
 from utils.data import df, TEXT, NEON, GOLD, CARD, BORDER
 from utils.helpers import styled_table
 
@@ -27,13 +28,16 @@ def mitre_page():
     return html.Div([html.H1("MITRE EXPLORER", style={"color": TEXT}), html.P("Click a technique for description and remediation.", style={"color": "#8b949e"}), styled_table(summary, summary.columns.tolist(), page_size=12, id="mitre-table"), html.Div(id="mitre-detail", style={"marginTop": "16px"})])
 
 def intel_page():
-    ioc = df[df["IOC"] != "None"].groupby("IOC").size().reset_index(name="Count").sort_values("Count", ascending=False)
-    ioa = df[df["IOA"] != "None"].groupby("IOA").size().reset_index(name="Count").sort_values("Count", ascending=False)
-    return html.Div([html.H1("THREAT INTEL", style={"color": TEXT}), html.H3("IOCs", style={"color": NEON}), styled_table(ioc, ioc.columns.tolist(), page_size=6, id="ioc-table"), html.Div(id="ioc-detail"), html.H3("IOAs", style={"color": NEON, "marginTop": "20px"}), styled_table(ioa, ioa.columns.tolist(), page_size=6, id="ioa-table"), html.Div(id="ioa-detail")])
+    ioc = df[df["IOC"] != "None"].groupby("IOC").agg(Count=("AlertTitle", "count"), Hosts=("Host", "nunique")).reset_index().sort_values("Count", ascending=False)
+    ioa = df[df["IOA"] != "None"].groupby("IOA").agg(Count=("AlertTitle", "count"), Hosts=("Host", "nunique")).reset_index().sort_values("Count", ascending=False)
+    return html.Div([html.H1("THREAT INTEL", style={"color": TEXT}), html.P("Click an IOC or IOA to see all related alerts and impacted hosts.", style={"color": "#8b949e"}), html.H3("IOCs", style={"color": NEON}), styled_table(ioc, ioc.columns.tolist(), page_size=6, id="ioc-table"), html.Div(id="ioc-detail", style={"marginTop": "12px"}), html.H3("IOAs", style={"color": NEON, "marginTop": "20px"}), styled_table(ioa, ioa.columns.tolist(), page_size=6, id="ioa-table"), html.Div(id="ioa-detail", style={"marginTop": "12px"})])
 
 def navigator_page():
     techs = sorted(df["MitreTechnique"].unique())
-    return html.Div([html.H1("MITRE ATT&CK Navigator", style={"color": TEXT}), html.Div([html.Ul([html.Li(t) for t in techs])], style={"background": CARD, "padding": "16px", "borderRadius": "6px", "border": f"1px solid {BORDER}"})])
+    tech_df = pd.DataFrame({"MitreTechnique": techs})
+    tech_df["Count"] = tech_df["MitreTechnique"].map(lambda t: len(df[df["MitreTechnique"] == t]))
+    tech_df["Hosts"] = tech_df["MitreTechnique"].map(lambda t: df[df["MitreTechnique"] == t]["Host"].nunique())
+    return html.Div([html.H1("MITRE ATT&CK Navigator", style={"color": TEXT}), html.P("Click a technique to see all related alerts, hosts, and remediation guidance.", style={"color": "#8b949e"}), styled_table(tech_df, tech_df.columns.tolist(), page_size=12, id="nav-table"), html.Div(id="nav-detail", style={"marginTop": "16px"})])
 
 def nist_page():
     summary = df.groupby("MitreTechnique").agg(Count=("AlertTitle", "count")).reset_index()
@@ -44,7 +48,4 @@ def d3fend_page():
     return html.Div([html.H1("MITRE D3FEND", style={"color": TEXT}), styled_table(summary, summary.columns.tolist(), page_size=10, id="d3fend-table"), html.Div(id="d3fend-detail", style={"marginTop": "16px"})])
 
 def detections_page():
-    return html.Div([html.H1("DETECTIONS", style={"color": TEXT}), styled_table(df, ["Timestamp", "AlertTitle", "Severity", "Host", "User", "MitreTechnique", "Status"], page_size=12, id="detections-table"), html.Div(id="detections-detail", style={"marginTop": "16px"})])
-
-def proctree_page():
-    return html.Div([html.H1("PROCESS TREE", style={"color": TEXT}), html.Div(id="proctree-content"), dcc.Graph(id="proctree-graph")])
+    return html.Div([html.H1("DETECTIONS", style={"color": TEXT}), html.P("Click a detection for process tree and remediation guidance.", style={"color": "#8b949e"}), styled_table(df, ["Timestamp", "AlertTitle", "Severity", "Host", "User", "MitreTechnique", "Status"], page_size=12, id="detections-table"), html.Div(id="detections-detail", style={"marginTop": "16px"})])
