@@ -1,13 +1,18 @@
 import dash
-from dash import dcc, html, Input, Output, State, callback_context
-import json
+from dash import dcc, html, Input, Output
 import os
 
-from utils.data import NEON, TEXT, SIDEBAR, BORDER, DARK, CARD
+from utils.data import NEON, TEXT, SIDEBAR, BORDER, DARK
 from pages.triage import triage_page
 from pages.playbook import playbook_page
 from pages.irplan import irplan_page
 from pages.killchain import killchain_page
+from pages.placeholders import (
+    navigator_page, nist_page, d3fend_page, hosts_page, users_page,
+    processes_page, adversaries_page, vulns_page, detections_page,
+    mitre_page, intel_page, proctree_page
+)
+import pages.callbacks  # noqa: F401
 
 app = dash.Dash(__name__, suppress_callback_exceptions=True)
 app.title = "SOC-X · OffensiveCyber"
@@ -38,6 +43,18 @@ def route(pathname):
         "/playbook": playbook_page(),
         "/irplan": irplan_page(),
         "/killchain": killchain_page(),
+        "/navigator": navigator_page(),
+        "/nist": nist_page(),
+        "/d3fend": d3fend_page(),
+        "/hosts": hosts_page(),
+        "/users": users_page(),
+        "/processes": processes_page(),
+        "/adversaries": adversaries_page(),
+        "/vulns": vulns_page(),
+        "/detections": detections_page(),
+        "/mitre": mitre_page(),
+        "/intel": intel_page(),
+        "/proctree": proctree_page(),
     }.get(pathname, triage_page())
 
 @app.callback(Output("nav-links", "children"), Input("url", "pathname"))
