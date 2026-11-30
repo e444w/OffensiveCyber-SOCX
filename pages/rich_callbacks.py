@@ -84,6 +84,24 @@ def mitre_click(cell, data):
     tech = data[cell["row"]]["MitreTechnique"]
     return html.Div([html.H4(tech, style={"color": NEON}), html.P(mitre_desc.get(tech, "")), html.Pre(remediation_for(tech), style={"whiteSpace": "pre-wrap", "fontSize": "12px"}), styled_table(df[df["MitreTechnique"] == tech], ["Timestamp", "Host", "AlertTitle"], page_size=5)])
 
+@callback(Output("nav-detail", "children"), Input("nav-table", "active_cell"), State("nav-table", "data"), prevent_initial_call=True)
+def nav_click(cell, data):
+    if not cell or not data: return ""
+    tech = data[cell["row"]]["MitreTechnique"]
+    return html.Div([html.H4(tech, style={"color": NEON}), html.P(mitre_desc.get(tech, "")), html.Pre(remediation_for(tech), style={"whiteSpace": "pre-wrap", "fontSize": "12px"}), styled_table(df[df["MitreTechnique"] == tech], ["Timestamp", "Host", "User", "AlertTitle", "Severity"], page_size=5)])
+
+@callback(Output("ioc-detail", "children"), Input("ioc-table", "active_cell"), State("ioc-table", "data"), prevent_initial_call=True)
+def ioc_click(cell, data):
+    if not cell or not data: return ""
+    ioc = data[cell["row"]]["IOC"]
+    return html.Div([html.H4(ioc, style={"color": NEON}), styled_table(df[df["IOC"] == ioc], ["Timestamp", "Host", "AlertTitle", "Severity"], page_size=5)])
+
+@callback(Output("ioa-detail", "children"), Input("ioa-table", "active_cell"), State("ioa-table", "data"), prevent_initial_call=True)
+def ioa_click(cell, data):
+    if not cell or not data: return ""
+    ioa = data[cell["row"]]["IOA"]
+    return html.Div([html.H4(ioa, style={"color": NEON}), styled_table(df[df["IOA"] == ioa], ["Timestamp", "Host", "AlertTitle", "Severity"], page_size=5)])
+
 @callback(Output("detections-detail", "children"), Input("detections-table", "active_cell"), State("detections-table", "data"), prevent_initial_call=True)
 def detections_click(cell, data):
     if not cell or not data: return ""
