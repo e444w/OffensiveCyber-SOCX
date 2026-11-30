@@ -58,7 +58,16 @@ def make_process_tree_figure(filtered_df):
             x0, y0 = pos[p]; x1, y1 = pos[c]
             edge_x += [x0, x1, None]; edge_y += [y0, y1, None]
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=edge_x, y=edge_y, mode="lines", line=dict(width=1, color="#30363d"), hoverinfo="none"))
-    fig.add_trace(go.Scatter(x=[pos[n][0] for n in node_list], y=[pos[n][1] for n in node_list], mode="markers+text", text=node_list, textposition="top center", marker=dict(size=14, color="#00d4ff"), hoverinfo="text"))
-    fig.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color="#e6edf3", showlegend=False, margin=dict(l=20, r=20, t=20, b=20), height=300)
+    fig.add_trace(go.Scatter(x=edge_x, y=edge_y, mode="lines", line=dict(width=2, color="#000000"), hoverinfo="none"))
+    fig.add_trace(go.Scatter(x=[pos[n][0] for n in node_list], y=[pos[n][1] for n in node_list], mode="markers+text", text=node_list, textposition="top center", marker=dict(size=16, color="#e63946"), hoverinfo="text", textfont=dict(color="#000000", size=11)))
+    fig.update_layout(
+        paper_bgcolor="#ffffff",
+        plot_bgcolor="#ffffff",
+        font_color="#000000",
+        showlegend=False,
+        margin=dict(l=20, r=20, t=20, b=20),
+        height=300,
+        xaxis=dict(showgrid=False, zeroline=False, showticklabels=False, showline=False),
+        yaxis=dict(showgrid=False, zeroline=False, showticklabels=False, showline=False),
+    )
     return fig
