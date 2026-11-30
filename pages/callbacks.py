@@ -1,8 +1,9 @@
-from dash import Input, Output, callback, html
+from dash import Input, Output, State, callback, html, dcc
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
-from utils.data import df, NEON, RED, GOLD, TEXT
+from utils.data import df, NEON, RED, GOLD, TEXT, CARD, BORDER
+from utils.helpers import remediation_for, make_process_tree_figure
 
 @callback(
     [Output("severity-pie", "figure"),
@@ -31,9 +32,7 @@ def update_triage(severity, status, group, technique, host):
     if host and host != "All":
         filtered = filtered[filtered["Host"] == host]
 
-    pie = px.pie(filtered, names="Severity", title="Alerts by Severity",
-                 color="Severity",
-                 color_discrete_map={"Critical": RED, "High": GOLD, "Medium": NEON, "Low": "#8b949e"})
+    pie = px.pie(filtered, names="Severity", title="Alerts by Severity", color="Severity", color_discrete_map={"Critical": RED, "High": GOLD, "Medium": NEON, "Low": "#8b949e"})
     pie.update_layout(paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)", font_color=TEXT, title_font_color=TEXT)
 
     group_counts = filtered["AdversaryGroup"].value_counts().reset_index()
@@ -70,3 +69,42 @@ def update_triage(severity, status, group, technique, host):
         status_text += f" | Host: {host}"
 
     return pie, bar, vline, tline, filtered.to_dict("records"), kpis, status_text
+
+
+@callback(
+    Output("detail-panels", "children"),
+    Input("alerts-table", "active_cell"),
+    State("alerts-table", "data")
+)
+def show_detail(active_cell, table_data):
+    if not active_cell or not table_data:
+        return html.Div("Click any row in the table to view process tree and remediation steps.", style={"color": "#8b949e", "padding": "12px"})
+
+    row = table_data[active_cell["row"]]
+    technique = row.get("MitreTechnique", "")
+    host = row.get("Host", "")
+    process = row.get("Process", "")
+    parent = row.get("ParentProcess", "explorer.exe")
+
+    related = df[df["Host"] == host].head(8)
+    tree_fig = make_process_tree_figure(related)
+    remediation = remediation_for(technique)
+
+    return html.Div([
+        html.H3(f"Detection Detail — {row.get('AlertTitle', '')}", style={"color": NEON, "marginTop": "0"}),
+        html.Div([
+            html.Div([
+                html.Strong("Host: "), html.Span(host), html.Br(),
+                html.Strong("User: "), html.Span(row.get("User", "")), html.Br(),
+                html.Strong("Process: "), html.Span(process), html.Br(),
+                html.Strong("Parent: "), html.Span(parent), html.Br(),
+                html.Strong("Technique: "), html.Span(technique), html.Br(),
+                html.Strong("Severity: "), html.Span(row.get("Severity", "")),
+            ], style={"flex": "1", "padding": "12px", "background": CARD, "borderRadius": "6px", "marginRight": "12px"}),
+            html.Div([dcc.Graph(figure=tree_fig, style={"height": "280px"})], style={"flex": "2"}),
+        ], style={"display": "flex", "marginBottom": "12px"}),
+        html.Div([
+            html.H4("Remediation Steps", style={"color": GOLD, "marginTop": "0"}),
+            html.Pre(remediation, style={"whiteSpace": "pre-wrap", "color": TEXT, "fontFamily": "inherit", "margin": "0"}),
+        ], style={"background": CARD, "padding": "16px", "borderRadius": "6px", "border": f"1px solid {BORDER}"}),
+    ], style={"marginBottom": "16px"})
